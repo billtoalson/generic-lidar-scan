@@ -3,6 +3,13 @@ import XCTest
 @testable import HouseCapture
 
 final class GenericScanTests: XCTestCase {
+  func testOutlinePreviewOmitsSharedTriangleEdges() {
+    let outline = ScanOutlinePreview(indices: [0, 1, 2, 0, 2, 3])
+    XCTAssertEqual(Set(outline.edges), Set([
+      ScanOutlinePreview.Edge(0,1), .init(1,2), .init(2,3), .init(3,0)
+    ]))
+  }
+
   func testOutlineFollowsMarkedRegionForBothPolarities() throws {
     let w = 20, h = 20
     for lightTray in [false, true] {

@@ -124,6 +124,8 @@ private struct GenericRecording: View {
 
 private struct GenericScanDetail: View {
   let folder: URL
+  @State private var outlinePhoto: UIImage?
+  @State private var showPhoto = true
   @State private var scene: SCNScene?
   @State private var summary: ScanSummary?
   @State private var issue: String?
@@ -131,7 +133,17 @@ private struct GenericScanDetail: View {
   @State private var sharing = false
   var body: some View {
     VStack {
-      if let scene {
+      if outlinePhoto != nil {
+        Picker("Preview", selection: $showPhoto) {
+          Text("Photo outline").tag(true)
+          Text("3D surface").tag(false)
+        }.pickerStyle(.segmented).padding(.horizontal)
+      }
+      if showPhoto, let outlinePhoto {
+        Image(uiImage: outlinePhoto).resizable().scaledToFit()
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .accessibilityLabel("Green outline of the saved surface over a capture photo")
+      } else if let scene {
         SceneView(scene: scene, options: [.allowsCameraControl, .autoenablesDefaultLighting])
       } else if issue == nil { ProgressView() }
       if let issue { Text(issue).foregroundStyle(.secondary) }
@@ -169,6 +181,13 @@ private struct GenericScanDetail: View {
         geometry.materials = [material]
         let preview = SCNScene()
         preview.rootNode.addChildNode(SCNNode(geometry: geometry))
+        if (summary?.outlinePhotoViews ?? 0) > 0 {
+          let outline = ScanOutlinePreview(indices: mesh.indices)
+          preview.rootNode.addChildNode(outline.node(mesh: mesh))
+          outlinePhoto = await Task.detached {
+            outline.photo(mesh: mesh, bundle: ScanBundle(url: folder))
+          }.value
+        }
         scene = preview
       } catch { issue = error.localizedDescription }
     }
