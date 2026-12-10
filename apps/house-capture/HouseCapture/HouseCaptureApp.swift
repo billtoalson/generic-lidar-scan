@@ -6,22 +6,7 @@ import UniformTypeIdentifiers
 struct HouseCaptureApp: App {
   var body: some Scene {
     WindowGroup {
-      #if DEBUG
-      let args = ProcessInfo.processInfo.arguments
-      if let preview = PreviewDebug.launchView() {
-        preview // -preview-house <folder> (see PreviewDebug.swift)
-      } else if args.contains("-diag") {
-        DiagnosticsView()
-      } else if args.contains("-selftest") {
-        SelfTestView()
-      } else if args.contains("-autotest") || args.contains("-autotest-continue") {
-        AutoTestView(continueLatest: args.contains("-autotest-continue"))
-      } else {
-        HomeView()
-      }
-      #else
-      HomeView()
-      #endif
+      GenericScanLibrary()
     }
   }
 }

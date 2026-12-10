@@ -1,3 +1,13 @@
+# Generic Scan for iPhone
+
+Start **New Scan** and sweep a LiDAR-equipped device across a stationary subject. For a charger tray, aim the crosshair at a mesh triangle in its center and tap **Focus on Area**. This keeps mesh triangles inside a 35 cm radius. Full-scene capture is the default. Reference photos and depth frames retain their original fields of view in both modes.
+
+**Save Scan** opens the mesh preview. **Share Scan ZIP** exports the binary PLY mesh in meters, camera-calibrated JPEGs, depth samples, and scan metadata. The capture uses gravity-aligned ARKit coordinates. Green overlay indicates photo coverage. Physical accuracy for the Model Y tray has not been established.
+
+To build the fork, run `xcodegen generate` in `apps/house-capture`, then open the generated HouseCapture project in Xcode. The installed app is named **Generic Scan**.
+
+## Upstream project
+
 # 3D Model Anything
 
 [![Watch the video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)

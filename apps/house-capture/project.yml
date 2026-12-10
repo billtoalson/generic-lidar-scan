@@ -18,14 +18,15 @@ targets:
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_BUNDLE_IDENTIFIER: com.wesbos.housecapture
+        PRODUCT_BUNDLE_IDENTIFIER: com.billtoalson.genericscan
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: Y4XLMAM3P5
     info:
       path: HouseCapture/Info.plist
       properties:
-        CFBundleDisplayName: 3D Model Anything
-        NSCameraUsageDescription: 3D Model Anything uses the camera and LiDAR scanner to measure your rooms and take reference photos.
+        CFBundleDisplayName: Generic Scan
+        NSCameraUsageDescription: Generic Scan uses the camera and LiDAR to record surface geometry and reference photos.
         # Non-LiDAR devices can import and review scans; capture is checked at runtime.
         ITSAppUsesNonExemptEncryption: false
         HouseCapturePrivacyURL: "https://wesbos.github.io/3d-model-anything/privacy.html"
@@ -38,3 +39,22 @@ targets:
         UIStatusBarHidden: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
+  GenericScanTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [GenericScanTests]
+    dependencies:
+      - target: HouseCapture
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: com.billtoalson.genericscan.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/HouseCapture.app/HouseCapture
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  HouseCapture:
+    build:
+      targets:
+        HouseCapture: all
+    test:
+      targets: [GenericScanTests]

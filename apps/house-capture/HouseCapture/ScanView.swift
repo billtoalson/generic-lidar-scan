@@ -378,6 +378,12 @@ final class DepthRecorder: @unchecked Sendable {
     }
   }
 
+  /// Called on main after sampling stops. Wait for queued file writes and record callbacks.
+  func flush() async throws {
+    while inFlight > 0 { try await Task.sleep(nanoseconds: 20_000_000) }
+    try save()
+  }
+
   func save() throws {
     let e = JSONEncoder()
     e.outputFormatting = [.prettyPrinted]
