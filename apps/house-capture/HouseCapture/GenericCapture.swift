@@ -13,6 +13,8 @@ final class GenericCapture: ObservableObject, Identifiable {
   let bundle: ScanBundle
   lazy var depth = DepthRecorder(bundle: bundle)
   @Published var message = "Sweep slowly across the surface from a few angles."
+  @Published var signal = "Starting LiDAR…"
+  private var targetFrame: TargetDepth?
   @Published var saving = false
   @Published var photoCount = 0
   @Published var focus: SIMD3<Float>?
@@ -53,8 +55,17 @@ final class GenericCapture: ObservableObject, Identifiable {
   func sample(manual: Bool) {
     guard recording, !saving, let frame = session.currentFrame else { return }
     guard case .normal = frame.camera.trackingState else {
+      signal = "Tracking is settling. Include the edge of the console in view."
       if manual { message = "Move slowly until camera tracking settles, then take the photo." }
       return
+    }
+    let reading = TargetDepth(frame: frame)
+    if let reading, let target = reading.target {
+      let distance = simd_distance(target, simd_make_float3(frame.camera.transform.columns.3))
+      signal = "Surface at crosshair · " + String(Int((distance * 100).rounded())) + " cm"
+      if let focus, simd_distance(focus, target) < Self.radius / 2 { targetFrame = reading }
+    } else {
+      signal = "No clear depth at the crosshair. Pull back slightly or change the angle."
     }
     depth.consider(frame, room: 0, camera: nil)
     let camera = frame.camera, pose = camera.transform
@@ -86,8 +97,16 @@ final class GenericCapture: ObservableObject, Identifiable {
   func markCenter() {
     let view = renderer.view
     let point = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+    targetFrame = nil
+    if let frame = session.currentFrame, case .normal = frame.camera.trackingState,
+       let reading = TargetDepth(frame: frame), let point = reading.target {
+      focus = point
+      targetFrame = reading
+      message = "Area marked. Sweep slowly over the tray and its edges."
+      return
+    }
     guard let hit = view.hitTest(point, options: [SCNHitTestOption.backFaceCulling: false]).first else {
-      message = "Aim at a visible mesh triangle, then mark the center."
+      message = "Aim at the tray where a surface distance appears, then tap Focus on Area."
       return
     }
     focus = SIMD3(hit.worldCoordinates.x, hit.worldCoordinates.y, hit.worldCoordinates.z)
@@ -104,10 +123,20 @@ final class GenericCapture: ObservableObject, Identifiable {
     // only the mesh. Photos and depth samples keep their original camera coordinates.
     let exporter = CoverageEngine()
     exporter.add(contentsOf: coveragePhotos)
+    let fallback = center == nil ? session.currentFrame.flatMap(TargetDepth.init(frame:)) : targetFrame
     let counts = try await Task.detached(priority: .userInitiated) {
+      var hasMesh = false
       for anchor in anchors {
         let snapshot = anchor.snapshot()
         let selected = center.map { snapshot.cropped(around: $0, radius: Self.radius) } ?? snapshot
+        if !selected.faces.isEmpty {
+          hasMesh = true
+          exporter.update(snapshot: selected)
+        }
+      }
+      if !hasMesh, let fallback {
+        let surface = fallback.snapshot()
+        let selected = center.map { surface.cropped(around: $0, radius: Self.radius) } ?? surface
         if !selected.faces.isEmpty { exporter.update(snapshot: selected) }
       }
       return try await withCheckedThrowingContinuation { continuation in

@@ -3,6 +3,20 @@ import XCTest
 @testable import HouseCapture
 
 final class GenericScanTests: XCTestCase {
+  func testDepthFocusAndMeshWithoutAnAnchor() {
+    var pose = matrix_identity_float4x4
+    pose.columns.3 = [1, 0, 0, 1]
+    let lens = simd_float3x3(columns: ([100,0,0], [0,100,0], [2,2,1]))
+    var samples = Array(repeating: Float(0.4), count: 25)
+    samples[0] = .nan
+    samples[24] = 1.5
+    let frame = TargetDepth(width: 5, height: 5, values: samples, intrinsics: lens, pose: pose)
+    XCTAssertEqual(frame.target, SIMD3(1,0,-0.4))
+    let surface = frame.snapshot()
+    XCTAssertEqual(surface.faces.count / 3, 6)
+    XCTAssertTrue(surface.faces.allSatisfy { surface.positions[Int($0)].z == -0.4 })
+  }
+
   func testFocusedAndFullMeshesExportWithoutRoomLayout() async throws {
     let points: [SIMD3<Float>] = [[0,0,0], [0.2,0,0], [0,0.1,0], [0.7,0,0]]
     var transform = matrix_identity_float4x4

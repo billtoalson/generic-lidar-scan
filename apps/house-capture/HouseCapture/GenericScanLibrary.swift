@@ -102,6 +102,7 @@ private struct GenericRecording: View {
     }
     .safeAreaInset(edge: .bottom) {
       VStack {
+        Text(capture.signal).font(.headline)
         Text(capture.message).font(.callout)
         HStack {
           Button(capture.focus == nil ? "Focus on Area" : "Use Full Scene") {

@@ -9,7 +9,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   HouseCapture:
     type: application
@@ -25,6 +25,7 @@ targets:
     info:
       path: HouseCapture/Info.plist
       properties:
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Generic Scan
         NSCameraUsageDescription: Generic Scan uses the camera and LiDAR to record surface geometry and reference photos.
         # Non-LiDAR devices can import and review scans; capture is checked at runtime.
