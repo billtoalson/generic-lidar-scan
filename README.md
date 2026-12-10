@@ -1,6 +1,6 @@
 # Generic Scan for iPhone
 
-Start **New Scan** and sweep a LiDAR-equipped device across a stationary subject. For a charger tray, aim at its center, wait for the crosshair distance in centimeters, and tap **Focus on Area**. This keeps mesh triangles inside a 35 cm radius. Full-scene capture is the default. When the selected area has no reconstructed triangles, the app can build a single-view surface from reliable depth samples. Reference photos and depth frames retain their original fields of view in both modes.
+Start **New Scan** and sweep a LiDAR-equipped device across a stationary subject. For a charger tray, aim at its center, wait for the crosshair distance in centimeters, and tap **Focus on Area**. This keeps mesh triangles inside a 35 cm radius. During saving, the app combines overlapping depth views around the mark to preserve shallow surface detail. Keep the whole target visible in at least one view. The preview shows how many views contributed. Full-scene capture is the default. When the selected area has no reconstructed triangles, the app can build a single-view surface from reliable depth samples. Reference photos and depth frames retain their original fields of view in both modes.
 
 **Save Scan** opens the mesh preview. **Share Scan ZIP** exports the binary PLY mesh in meters, camera-calibrated JPEGs, depth samples, and scan metadata. The capture uses gravity-aligned ARKit coordinates. Green overlay indicates photo coverage. Physical accuracy for the Model Y tray has not been established.
 

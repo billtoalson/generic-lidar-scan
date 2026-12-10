@@ -38,6 +38,25 @@ struct TargetDepth {
     self.init(width: w, height: h, values: samples, intrinsics: k, pose: frame.camera.transform)
   }
 
+  init?(record: DepthRecorder.Record, bundle: ScanBundle) {
+    let w = record.width, h = record.height, k = record.intrinsics
+    guard (1...1024).contains(w), (1...1024).contains(h), record.transform.count == 16, k.count == 9,
+          let file = try? Data(contentsOf: bundle.file(record.file)),
+          let confidence = try? Data(contentsOf: bundle.file(record.confidence)),
+          confidence.count == w*h else { return nil }
+    let raw = (try? (file as NSData).decompressed(using: .zlib) as Data) ?? file
+    guard raw.count == w*h*2 else { return nil }
+    let samples = raw.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+      (0..<w*h).map { i -> Float in
+        guard confidence[i] >= 1 else { return 0 }
+        return Float(bytes.loadUnaligned(fromByteOffset: i*2, as: Float16.self))
+      }
+    }
+    self.init(width: w, height: h, values: samples,
+              intrinsics: simd_float3x3([k[0],0,0], [0,k[4],0], [k[6],k[7],1]),
+              pose: simd_float4x4(columnMajor: record.transform))
+  }
+
   func point(x: Int, y: Int) -> SIMD3<Float>? {
     let z = values[y*width+x]
     guard z.isFinite, z > 0 else { return nil }

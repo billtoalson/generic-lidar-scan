@@ -136,6 +136,7 @@ private struct GenericScanDetail: View {
       } else if issue == nil { ProgressView() }
       if let issue { Text(issue).foregroundStyle(.secondary) }
       if let summary {
+        if let views = summary.fusedDepthViews, views > 0 { Text("Surface from \(views) depth views").font(.caption) }
         Text("\(summary.triangles) triangles · \(summary.photos) photos · \(summary.depthFrames) depth frames")
           .font(.footnote)
       }

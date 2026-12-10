@@ -17,6 +17,18 @@ final class GenericScanTests: XCTestCase {
     XCTAssertTrue(surface.faces.allSatisfy { surface.positions[Int($0)].z == -0.4 })
   }
 
+  func testFocusedFusionKeepsDepthStepAndRejectsOutlier() throws {
+    let k = simd_float3x3(columns: ([120,0,0], [0,120,0], [4,4,1]))
+    func frame(_ shift: Float) -> TargetDepth {
+      let samples: [Float] = (0..<81).map { ($0 % 9 < 4 ? 0.4 : 0.41) + shift }
+      return TargetDepth(width: 9, height: 9, values: samples, intrinsics: k, pose: matrix_identity_float4x4)
+    }
+    let fused = try XCTUnwrap(TargetDepth.fused([frame(0), frame(0.002), frame(0.08)], center: [0,0,-0.41], radius: 0.35))
+    XCTAssertEqual(fused.views, 2)
+    XCTAssertEqual(fused.frame.values[4] - fused.frame.values[3], 0.01, accuracy: 0.0001)
+    XCTAssertNil(TargetDepth.fused([frame(0)], center: [0,0,-0.41], radius: 0.35))
+  }
+
   func testFocusedAndFullMeshesExportWithoutRoomLayout() async throws {
     let points: [SIMD3<Float>] = [[0,0,0], [0.2,0,0], [0,0.1,0], [0.7,0,0]]
     var transform = matrix_identity_float4x4
