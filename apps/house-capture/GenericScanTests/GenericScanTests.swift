@@ -3,6 +3,19 @@ import XCTest
 @testable import HouseCapture
 
 final class GenericScanTests: XCTestCase {
+  func testOutlineFollowsMarkedRegionForBothPolarities() throws {
+    let w = 20, h = 20
+    for lightTray in [false, true] {
+      var pixels = [UInt8](repeating: lightTray ? 20 : 225, count: w*h)
+      for y in 6..<14 { for x in 3..<16 { pixels[y*w+x] = lightTray ? 225 : 20 } }
+      pixels[0] = pixels[7*w+6]
+      let selected = try XCTUnwrap(OutlineView.segment(pixels, w, h, seed: 7*w+6))
+      XCTAssertEqual(selected.filter { $0 }.count, 8*13)
+      XCTAssertFalse(selected[0])
+    }
+    XCTAssertNil(OutlineView.segment(Array(repeating: 90, count: w*h), w, h, seed: w+1))
+  }
+
   func testDepthFocusAndMeshWithoutAnAnchor() {
     var pose = matrix_identity_float4x4
     pose.columns.3 = [1, 0, 0, 1]

@@ -126,9 +126,10 @@ final class GenericCapture: ObservableObject, Identifiable {
     let fallback = center == nil ? session.currentFrame.flatMap(TargetDepth.init(frame:)) : targetFrame
     try await depth.flush()
     let records = depth.records, bundle = self.bundle
-    let (counts, fusedViews) = try await Task.detached(priority: .userInitiated) {
+    let referencePhotos = photos
+    let (counts, fusedViews, outlineViews) = try await Task.detached(priority: .userInitiated) {
       var hasMesh = false
-      var fusedViews = 0
+      var fusedViews = 0, outlineViews = 0
       if let center {
         // Bound peak memory and sample across the entire sweep on long recordings.
         let count = min(48, records.count)
@@ -138,7 +139,9 @@ final class GenericCapture: ObservableObject, Identifiable {
         if let fused = TargetDepth.fused(frames, center: center, radius: Self.radius) {
           let surface = fused.frame.snapshot().cropped(around: center, radius: Self.radius)
           if !surface.faces.isEmpty {
-            exporter.update(snapshot: surface)
+            let trimmed = PhotoOutline.trim(surface, center: center, photos: referencePhotos, bundle: bundle)
+            exporter.update(snapshot: trimmed?.mesh ?? surface)
+            outlineViews = trimmed?.views ?? 0
             fusedViews = fused.views
             hasMesh = true
           }
@@ -160,13 +163,13 @@ final class GenericCapture: ObservableObject, Identifiable {
       let counts = try await withCheckedThrowingContinuation { continuation in
         exporter.exportPLY(to: destination) { continuation.resume(with: $0) }
       }
-      return (counts, fusedViews)
+      return (counts, fusedViews, outlineViews)
     }.value
     guard counts.faces > 0 else { throw ScanIssue("No mesh in this area yet. Sweep slowly from another angle and try saving again.") }
     try bundle.savePhotos(photos)
     let summary = ScanSummary(vertices: counts.vertices, triangles: counts.faces, photos: photos.count,
                               depthFrames: depth.records.count, centerMeters: center.map { [$0.x, $0.y, $0.z] },
-                              radiusMeters: center == nil ? nil : Self.radius, fusedDepthViews: fusedViews)
+                              radiusMeters: center == nil ? nil : Self.radius, fusedDepthViews: fusedViews, outlinePhotoViews: outlineViews)
     try JSONEncoder().encode(summary).write(to: bundle.file("scan.json"), options: .atomic)
     try FileManager.default.createDirectory(at: Self.library, withIntermediateDirectories: true)
     let saved = Self.library.appendingPathComponent(id.uuidString)
@@ -202,6 +205,7 @@ struct ScanSummary: Codable {
   var centerMeters: [Float]?
   var radiusMeters: Float?
   var fusedDepthViews: Int?
+  var outlinePhotoViews: Int?
 }
 
 extension ARMeshAnchor.Snapshot {
